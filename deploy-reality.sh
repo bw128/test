@@ -2,6 +2,7 @@
 # RackNerd Debian 12 一键部署 VLESS+Reality（Tiger 2026-12-18）
 # 用法：root 登录后执行 bash deploy-reality.sh
 set -e
+[ "$(id -u)" = "0" ] || { echo "必须用 root 运行"; exit 1; }
 
 echo "=== 1. 系统更新与基础工具 ==="
 apt-get update -y
@@ -25,7 +26,9 @@ PRIVATE_KEY=$(echo "$KEYS" | grep -iE "private" | awk '{print $NF}')
 PUBLIC_KEY=$(echo "$KEYS" | grep -iE "public|password" | awk '{print $NF}')
 UUID=$(cat /proc/sys/kernel/random/uuid)
 SHORT_ID=$(openssl rand -hex 8)
-SERVER_IP=$(curl -s https://api.ipify.org)
+SERVER_IP=$(curl -s --max-time 10 https://api.ipify.org || true)
+[ -n "$SERVER_IP" ] || SERVER_IP=$(hostname -I | awk '{print $1}')
+for v in PRIVATE_KEY PUBLIC_KEY UUID SHORT_ID SERVER_IP; do [ -n "${!v}" ] || { echo "错误：$v 为空，中止"; exit 1; }; done
 echo "PrivateKey: $PRIVATE_KEY"
 echo "PublicKey : $PUBLIC_KEY"
 echo "UUID      : $UUID"
@@ -71,6 +74,8 @@ systemctl status xray --no-pager | head -5
 
 echo ""
 echo "================ 完成，复制下面这行导入 v2rayN ================"
-echo "vless://$UUID@$SERVER_IP:443?encryption=none&flow=xtls-rprx-vision&security=reality&sni=dl.google.com&fp=chrome&pbk=$PUBLIC_KEY&sid=$SHORT_ID&type=tcp#RackNerd-Reality"
+LINK="vless://$UUID@$SERVER_IP:443?encryption=none&flow=xtls-rprx-vision&security=reality&sni=dl.google.com&fp=chrome&pbk=$PUBLIC_KEY&sid=$SHORT_ID&type=tcp#RackNerd-Reality"
+echo "$LINK" > /root/reality-link.txt
+echo "$LINK"
 echo "=============================================================="
 echo "把上面链接存好。v2rayN 里：服务器 -> 从剪贴板导入批量URL。"
