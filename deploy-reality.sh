@@ -21,8 +21,8 @@ xray version
 
 echo "=== 4. 生成密钥 / UUID / shortId ==="
 KEYS=$(xray x25519)
-PRIVATE_KEY=$(echo "$KEYS" | grep -i "private" | awk '{print $NF}')
-PUBLIC_KEY=$(echo "$KEYS" | grep -i "public" | awk '{print $NF}')
+PRIVATE_KEY=$(echo "$KEYS" | grep -iE "private" | awk '{print $NF}')
+PUBLIC_KEY=$(echo "$KEYS" | grep -iE "public|password" | awk '{print $NF}')
 UUID=$(cat /proc/sys/kernel/random/uuid)
 SHORT_ID=$(openssl rand -hex 8)
 SERVER_IP=$(curl -s https://api.ipify.org)
@@ -46,9 +46,9 @@ cat > /usr/local/etc/xray/config.json <<EOF
       "security": "reality",
       "realitySettings": {
         "show": false,
-        "dest": "www.microsoft.com:443",
+        "dest": "dl.google.com:443",
         "xver": 0,
-        "serverNames": ["www.microsoft.com"],
+        "serverNames": ["dl.google.com"],
         "privateKey": "$PRIVATE_KEY",
         "shortIds": ["$SHORT_ID"]
       }
@@ -63,6 +63,7 @@ echo "=== 6. 防火墙放行 443（有 ufw 才执行）==="
 if command -v ufw >/dev/null 2>&1; then ufw allow 443/tcp; ufw allow 22/tcp; fi
 
 echo "=== 7. 启动并自启 ==="
+xray run -test -config /usr/local/etc/xray/config.json
 systemctl enable xray
 systemctl restart xray
 sleep 2
@@ -70,6 +71,6 @@ systemctl status xray --no-pager | head -5
 
 echo ""
 echo "================ 完成，复制下面这行导入 v2rayN ================"
-echo "vless://$UUID@$SERVER_IP:443?encryption=none&flow=xtls-rprx-vision&security=reality&sni=www.microsoft.com&fp=chrome&pbk=$PUBLIC_KEY&sid=$SHORT_ID&type=tcp#RackNerd-Reality"
+echo "vless://$UUID@$SERVER_IP:443?encryption=none&flow=xtls-rprx-vision&security=reality&sni=dl.google.com&fp=chrome&pbk=$PUBLIC_KEY&sid=$SHORT_ID&type=tcp#RackNerd-Reality"
 echo "=============================================================="
 echo "把上面链接存好。v2rayN 里：服务器 -> 从剪贴板导入批量URL。"
